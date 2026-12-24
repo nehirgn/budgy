@@ -1,0 +1,1136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>budgy — Student Budget</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              DEFAULT: '#F06292',
+              dark: '#DB4B7D',
+              soft: '#FCE7F3',
+            },
+            paper: {
+              cream: '#F2ECD7',
+              yellow: '#FDE68A',
+              sky: '#BAE6FD',
+              pink: '#FBCFE8',
+            },
+          },
+        },
+      },
+    };
+  </script>
+  <script src="https://unpkg.com/lucide@latest" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js" defer></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js" defer></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js" defer></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js" defer></script>
+  <script src="firebase-config.js" defer></script>
+  <script src="auth.js" defer></script>
+  <script src="app.js" defer></script>
+  <style>
+    @keyframes budget-stripes {
+      0% { background-position: 0 0; }
+      100% { background-position: 28px 0; }
+    }
+    .budget-bar-animated {
+      background-image: linear-gradient(
+        45deg,
+        rgba(255, 255, 255, 0.22) 25%,
+        transparent 25%,
+        transparent 50%,
+        rgba(255, 255, 255, 0.22) 50%,
+        rgba(255, 255, 255, 0.22) 75%,
+        transparent 75%,
+        transparent
+      );
+      background-size: 28px 28px;
+      animation: budget-stripes 1.4s linear infinite;
+    }
+    body, body button, body span, body label, body h1, body h2, body h3, body p, body option, body select, body th, body td, body li {
+      text-transform: lowercase;
+    }
+    .keep-case {
+      text-transform: none !important;
+    }
+
+    /* Customizable Themes & Dark Mode */
+    html[data-theme="lavender"] body {
+      background-color: #f1ecff !important;
+    }
+    html[data-theme="mint"] body {
+      background-color: #e8f7f1 !important;
+    }
+    html[data-theme="dark"] body {
+      background-color: #16161c !important;
+      color: #f1f0eb !important;
+    }
+    html[data-theme="dark"] .bg-white,
+    html[data-theme="dark"] .bg-white\/90,
+    html[data-theme="dark"] .bg-white\/95,
+    html[data-theme="dark"] .bg-\[\#fffdf7\] {
+      background-color: #20202a !important;
+      border-color: #323241 !important;
+      color: #f1f0eb !important;
+    }
+    html[data-theme="dark"] .bg-\[\#FAF6E9\],
+    html[data-theme="dark"] .bg-slate-50,
+    html[data-theme="dark"] .bg-slate-100 {
+      background-color: #282835 !important;
+      border-color: #3a3a4b !important;
+      color: #e6e4de !important;
+    }
+    html[data-theme="dark"] .border-slate-200,
+    html[data-theme="dark"] .border-slate-200\/80,
+    html[data-theme="dark"] .border-slate-100,
+    html[data-theme="dark"] .border-\[\#e6dec2\] {
+      border-color: #343445 !important;
+    }
+    html[data-theme="dark"] .text-stone-900,
+    html[data-theme="dark"] .text-slate-900,
+    html[data-theme="dark"] .text-stone-800,
+    html[data-theme="dark"] .text-slate-800 {
+      color: #f4f2ec !important;
+    }
+    html[data-theme="dark"] .text-stone-700,
+    html[data-theme="dark"] .text-slate-700,
+    html[data-theme="dark"] .text-stone-600,
+    html[data-theme="dark"] .text-slate-600,
+    html[data-theme="dark"] .text-stone-500,
+    html[data-theme="dark"] .text-slate-500 {
+      color: #b7b5c4 !important;
+    }
+    html[data-theme="dark"] input,
+    html[data-theme="dark"] select {
+      background-color: #191922 !important;
+      color: #f4f2ec !important;
+      border-color: #3a3a4b !important;
+    }
+
+    /* Dark mode contrast fixes for pastel cards & accents */
+    html[data-theme="dark"] .bg-\[\#FEF3C7\],
+    html[data-theme="dark"] .bg-\[\#FEF3C7\]\/70,
+    html[data-theme="dark"] .bg-\[\#FEF3C7\]\/75,
+    html[data-theme="dark"] .bg-\[\#FEF3C7\]\/60 {
+      background-color: #3b3019 !important;
+      border-color: #6b5322 !important;
+    }
+    html[data-theme="dark"] .bg-\[\#FCE7F3\],
+    html[data-theme="dark"] .bg-\[\#FCE7F3\]\/75,
+    html[data-theme="dark"] .bg-\[\#FCE7F3\]\/80 {
+      background-color: #3d2134 !important;
+      border-color: #703359 !important;
+    }
+    html[data-theme="dark"] .bg-\[\#E0F2FE\],
+    html[data-theme="dark"] .bg-\[\#E0F2FE\]\/70,
+    html[data-theme="dark"] .bg-\[\#E0F2FE\]\/80 {
+      background-color: #1b3142 !important;
+      border-color: #2f5775 !important;
+    }
+    html[data-theme="dark"] .bg-emerald-50,
+    html[data-theme="dark"] .bg-emerald-50\/50,
+    html[data-theme="dark"] .bg-emerald-50\/70 {
+      background-color: #18342a !important;
+      border-color: #275c48 !important;
+    }
+    html[data-theme="dark"] .bg-rose-50,
+    html[data-theme="dark"] .bg-rose-50\/70 {
+      background-color: #3b1e26 !important;
+      border-color: #6d2f40 !important;
+    }
+    html[data-theme="dark"] .bg-amber-50 {
+      background-color: #3a2d18 !important;
+      border-color: #684f24 !important;
+    }
+
+    html[data-theme="dark"] .text-amber-800,
+    html[data-theme="dark"] .text-amber-900,
+    html[data-theme="dark"] .text-amber-950 {
+      color: #fde68a !important;
+    }
+    html[data-theme="dark"] .text-pink-800,
+    html[data-theme="dark"] .text-pink-700,
+    html[data-theme="dark"] .text-pink-600 {
+      color: #f9a8d4 !important;
+    }
+    html[data-theme="dark"] .text-sky-900,
+    html[data-theme="dark"] .text-sky-800,
+    html[data-theme="dark"] .text-sky-700 {
+      color: #bae6fd !important;
+    }
+    html[data-theme="dark"] .text-emerald-700,
+    html[data-theme="dark"] .text-emerald-800 {
+      color: #86efac !important;
+    }
+    html[data-theme="dark"] .text-rose-800,
+    html[data-theme="dark"] .text-rose-700,
+    html[data-theme="dark"] .text-rose-600 {
+      color: #fda4af !important;
+    }
+    html[data-theme="dark"] .text-stone-400,
+    html[data-theme="dark"] .text-slate-400 {
+      color: #9e9cae !important;
+    }
+    html[data-theme="dark"] .bg-\[\#7DD3FC\] {
+      background-color: #38bdf8 !important;
+      color: #0c1926 !important;
+    }
+  </style>
+</head>
+<body class="bg-[#f2ecd7] text-stone-800 antialiased min-h-screen lowercase">
+  <!-- Top Utility Bar -->
+  <div id="top-nav-bar" class="max-w-6xl mx-auto px-4 sm:px-6 pt-5 flex items-center justify-end gap-2">
+    <span id="fx-rate-note" class="hidden text-[11px] font-semibold text-stone-500 mr-1"></span>
+    <select
+      id="theme-select"
+      aria-label="select theme"
+      class="px-3 py-2 rounded-2xl bg-white/95 hover:bg-[#FEF3C7] border border-[#e6dec2] text-stone-800 text-xs font-extrabold shadow-sm transition cursor-pointer focus:outline-none focus:ring-2 focus:ring-brand/40"
+    >
+      <option value="cream">cream theme</option>
+      <option value="dark">dark mode</option>
+      <option value="lavender">lavender</option>
+      <option value="mint">mint</option>
+    </select>
+    <select
+      id="currency-select"
+      aria-label="select currency"
+      class="px-3 py-2 rounded-2xl bg-white/95 hover:bg-[#FEF3C7] border border-[#e6dec2] text-stone-800 text-xs font-extrabold shadow-sm transition cursor-pointer focus:outline-none focus:ring-2 focus:ring-brand/40"
+    >
+      <option value="TRY">try (₺)</option>
+      <option value="USD">usd ($)</option>
+      <option value="EUR">eur (€)</option>
+      <option value="GBP">gbp (£)</option>
+    </select>
+    <button
+      type="button"
+      id="auth-btn"
+      class="px-3.5 py-2 rounded-2xl bg-white/95 hover:bg-[#FEF3C7] border border-[#e6dec2] text-stone-800 text-xs font-extrabold shadow-sm transition cursor-pointer flex items-center gap-1.5"
+    >
+      <i data-lucide="user" class="w-3.5 h-3.5"></i>
+      <span id="auth-btn-label">sign in</span>
+    </button>
+  </div>
+
+  <!-- Minimal Two-Column Hero Section -->
+  <section id="hero-section" class="max-w-6xl mx-auto px-4 sm:px-6 pt-4 pb-4">
+    <div class="rounded-3xl bg-white/90 border border-[#e6dec2] shadow-[0_14px_38px_rgba(120,86,20,0.08)] p-6 sm:p-10 grid grid-cols-1 lg:grid-cols-12 items-center gap-8">
+      <!-- Left Column -->
+      <div class="lg:col-span-6 space-y-5">
+        <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#FEF3C7] border border-[#FCD34D]/70 text-amber-900 text-xs font-bold">
+          <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+          <span>budgy student budget</span>
+        </span>
+        <h2 class="text-4xl sm:text-5xl font-extrabold tracking-tight text-stone-900 leading-[1.05]">
+          track smart, spend calm
+        </h2>
+        <p class="text-sm sm:text-base text-stone-600 leading-relaxed max-w-md">
+          a simple, playful budget tracker built for students to see where every lira goes.
+        </p>
+        <div class="flex flex-wrap items-center gap-3 pt-1">
+          <button
+            type="button"
+            id="hero-start-btn"
+            class="px-5 py-3 rounded-2xl bg-[#F472B6] hover:bg-[#EC4899] text-white text-sm font-extrabold shadow-[0_8px_18px_rgba(244,114,182,0.3)] transition hover:-translate-y-0.5 cursor-pointer flex items-center gap-2"
+          >
+            <span>start tracking</span>
+            <i data-lucide="arrow-down" class="w-4 h-4"></i>
+          </button>
+          <button
+            type="button"
+            id="hero-badges-btn"
+            class="px-4 py-3 rounded-2xl bg-[#FAF6E9] hover:bg-[#FEF3C7] border border-[#e6dec2] text-stone-700 text-sm font-bold transition cursor-pointer flex items-center gap-1.5"
+          >
+            <i data-lucide="award" class="w-4 h-4"></i>
+            <span>view badges</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Right Column -->
+      <div class="lg:col-span-6">
+        <div class="overflow-hidden rounded-3xl border-2 border-white shadow-[0_18px_40px_rgba(120,86,20,0.12)] bg-[#FAF6E9]">
+          <img
+            src="resimler/banner_ogrenci_butcesi.jpg"
+            alt="budgy paper-cut collage illustration"
+            class="w-full h-64 sm:h-80 object-cover block"
+          />
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Top Header & Summary Bar -->
+  <header id="site-header" class="max-w-6xl mx-auto px-4 sm:px-6 pt-6 pb-4">
+    <div class="relative overflow-hidden rounded-3xl bg-white shadow-sm border border-slate-200/80 p-5 sm:p-7">
+      <img
+        src="resimler/banner_ogrenci_butcesi.jpg"
+        alt=""
+        aria-hidden="true"
+        class="pointer-events-none select-none absolute inset-0 w-full h-full object-cover opacity-[0.06]"
+      />
+      <div class="relative z-10 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div class="flex items-center gap-3.5">
+          <img
+            src="resimler/rozet_tasarruf_ustasi.jpg"
+            alt="budgy logo"
+            class="w-12 h-12 rounded-2xl object-cover border-2 border-white shadow-[0_6px_14px_rgba(120,86,20,0.16)] shrink-0"
+          />
+          <div>
+            <h1 class="text-2xl font-extrabold tracking-tight text-slate-900">budgy</h1>
+            <p class="text-sm text-slate-500">Student Budget &middot; Log your spending, track your money</p>
+          </div>
+        </div>
+
+      <!-- Monthly Limit, End Month & Reset Controls -->
+      <div class="relative z-10 flex flex-wrap items-center justify-end gap-2">
+        <button
+          type="button"
+          id="reset-data-btn"
+          class="px-3 py-2 rounded-2xl bg-white/80 hover:bg-rose-50 border border-stone-200 hover:border-rose-200 text-stone-500 hover:text-rose-600 text-xs font-semibold shadow-sm transition cursor-pointer flex items-center gap-1.5"
+          title="Reset all saved data"
+        >
+          <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+          <span>Reset Data</span>
+        </button>
+
+        <button
+          type="button"
+          id="nav-badges-btn"
+          class="px-3.5 py-2 rounded-2xl bg-[#E0F2FE] hover:bg-[#BAE6FD] border border-[#7DD3FC] text-sky-900 text-xs font-extrabold shadow-sm transition cursor-pointer flex items-center gap-1.5"
+        >
+          <i data-lucide="award" class="w-3.5 h-3.5"></i>
+          <span>badges</span>
+        </button>
+
+        <button
+          type="button"
+          id="end-month-btn"
+          class="px-3.5 py-2 rounded-2xl bg-[#FEF3C7] hover:bg-[#FDE68A] border border-[#FCD34D] text-stone-900 text-xs font-extrabold shadow-sm transition cursor-pointer flex items-center gap-1.5"
+        >
+          <i data-lucide="calendar-check" class="w-3.5 h-3.5"></i>
+          <span>End Month / Summary</span>
+        </button>
+
+        <form id="budget-form" novalidate class="flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-2xl p-1.5">
+          <label for="budget-input" class="pl-2.5 text-xs font-semibold text-slate-500 whitespace-nowrap">monthly budget</label>
+          <div class="relative flex items-center">
+            <span class="absolute left-2.5 text-sm font-bold text-slate-400">₺</span>
+            <input
+              type="number"
+              id="budget-input"
+              min="0"
+              step="100"
+              placeholder="5000"
+              class="w-28 sm:w-32 pl-7 pr-2 py-1.5 text-sm font-bold text-slate-900 bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand/40 focus:border-brand"
+            />
+          </div>
+          <button
+            type="submit"
+            class="px-3.5 py-1.5 rounded-xl bg-[#7DD3FC] hover:bg-[#38BDF8] text-stone-900 text-xs font-extrabold shadow-sm transition cursor-pointer"
+          >
+            Save
+          </button>
+        </form>
+      </div>
+      </div>
+
+      <!-- Summary Cards (layered paper-cut cardstock) -->
+      <div class="relative z-10 grid grid-cols-1 sm:grid-cols-3 gap-3.5 mt-6">
+        <div class="rounded-2xl bg-[#FEF3C7] border border-[#FCD34D]/60 p-4 shadow-[0_6px_18px_rgba(120,86,20,0.08)] transition hover:-translate-y-0.5">
+          <div class="flex items-center justify-between text-xs font-bold text-amber-800">
+            <span>Monthly Budget</span>
+            <i data-lucide="target" class="w-4 h-4"></i>
+          </div>
+          <p id="summary-budget" class="mt-1.5 text-2xl font-extrabold text-stone-900">₺0</p>
+        </div>
+
+        <div class="rounded-2xl bg-[#FCE7F3] border border-[#F9A8D4]/70 p-4 shadow-[0_6px_18px_rgba(190,24,93,0.07)] transition hover:-translate-y-0.5">
+          <div class="flex items-center justify-between text-xs font-bold text-pink-800">
+            <span>Total Spent</span>
+            <i data-lucide="trending-down" class="w-4 h-4"></i>
+          </div>
+          <p id="summary-spent" class="mt-1.5 text-2xl font-extrabold text-stone-900">₺0</p>
+        </div>
+
+        <div class="rounded-2xl bg-[#E0F2FE] border border-[#7DD3FC]/70 p-4 shadow-[0_6px_18px_rgba(3,105,161,0.07)] transition hover:-translate-y-0.5">
+          <div class="flex items-center justify-between text-xs font-bold text-sky-800">
+            <span>Remaining</span>
+            <i data-lucide="piggy-bank" class="w-4 h-4"></i>
+          </div>
+          <p id="summary-remaining" class="mt-1.5 text-2xl font-extrabold text-sky-900">₺0</p>
+        </div>
+      </div>
+
+      <!-- Gamified Budget Usage Progress Bar & Warning -->
+      <div class="relative z-10 mt-5">
+        <div class="flex items-center justify-between text-xs font-semibold text-slate-500 mb-2">
+          <span>Budget Usage</span>
+          <span id="summary-percent">0%</span>
+        </div>
+
+        <div class="relative pt-1 pb-2">
+          <div class="w-full h-3.5 rounded-full bg-slate-100 overflow-hidden shadow-inner">
+            <div id="budget-bar" class="budget-bar-animated h-full rounded-full bg-emerald-500 transition-all duration-500" style="width: 0%"></div>
+          </div>
+
+          <!-- Moving Status Marker -->
+          <div
+            id="budget-marker"
+            class="absolute top-1/2 -translate-y-[54%] -translate-x-1/2 w-6 h-6 rounded-full bg-emerald-500 text-white border-2 border-white shadow-md flex items-center justify-center transition-all duration-500 pointer-events-none"
+            style="left: 2%"
+          >
+            <i data-lucide="check" class="w-3 h-3"></i>
+          </div>
+        </div>
+
+        <!-- Milestone Ticks -->
+        <div class="relative flex justify-between text-[10px] font-bold text-stone-400 px-0.5 select-none">
+          <span>0%</span>
+          <span>25%</span>
+          <span>50%</span>
+          <span>75%</span>
+          <span>100%</span>
+        </div>
+
+        <p id="budget-motivation" class="mt-2 text-xs font-semibold text-stone-600">
+          Fresh month, full budget — you've got this.
+        </p>
+
+        <div id="budget-alert" class="hidden mt-3 flex items-center gap-2 px-3.5 py-2.5 rounded-2xl text-xs font-semibold border">
+          <span id="budget-alert-dot" class="w-2 h-2 rounded-full shrink-0"></span>
+          <span id="budget-alert-text"></span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main id="dashboard-view" class="max-w-6xl mx-auto px-4 sm:px-6 pb-14 space-y-6">
+    <!-- Main Area: Expense Form & Live Chart -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <!-- Add / Edit Expense Form -->
+      <div class="lg:col-span-5 rounded-3xl bg-white shadow-sm border border-slate-200/80 p-6">
+        <div class="flex items-center justify-between mb-5">
+          <div>
+            <h2 id="form-heading" class="text-lg font-bold text-slate-900">Add Expense</h2>
+            <p class="text-xs text-slate-500">Your expenses are saved locally in your browser</p>
+          </div>
+          <span class="w-9 h-9 rounded-xl bg-[#FCE7F3] text-pink-600 flex items-center justify-center shadow-sm">
+            <i data-lucide="plus-circle" class="w-5 h-5"></i>
+          </span>
+        </div>
+
+        <form id="expense-form" novalidate class="space-y-4">
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label for="expense-amount" class="block text-xs font-semibold text-slate-600 mb-1">Amount (₺)</label>
+              <input
+                type="number"
+                id="expense-amount"
+                min="0"
+                step="100"
+                required
+                placeholder="100"
+                class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 border border-slate-200 text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand/40 focus:border-brand"
+              />
+            </div>
+
+            <div>
+              <label for="expense-date" class="block text-xs font-semibold text-slate-600 mb-1">Date</label>
+              <input
+                type="date"
+                id="expense-date"
+                required
+                class="w-full px-3 py-2.5 rounded-2xl bg-slate-50 border border-slate-200 text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand/40 focus:border-brand"
+              />
+            </div>
+          </div>
+
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <label for="expense-category" class="block text-xs font-semibold text-slate-600">category</label>
+              <button
+                type="button"
+                id="toggle-add-category-btn"
+                class="inline-flex items-center gap-1 text-[11px] font-bold text-pink-600 hover:text-pink-700 cursor-pointer transition"
+              >
+                <i data-lucide="plus" class="w-3 h-3"></i>
+                <span>add category</span>
+              </button>
+            </div>
+            <select
+              id="expense-category"
+              required
+              class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 border border-slate-200 text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand/40 focus:border-brand"
+            ></select>
+
+            <!-- Inline Custom Category Creator -->
+            <div id="custom-category-box" class="hidden mt-2 flex items-center gap-2">
+              <input
+                type="text"
+                id="custom-category-input"
+                maxlength="28"
+                placeholder="e.g. coffee, gym, subscriptions"
+                class="flex-1 px-3 py-2 rounded-xl bg-white border border-[#e6dec2] text-xs font-semibold text-stone-900 focus:outline-none focus:ring-2 focus:ring-brand/40"
+              />
+              <button
+                type="button"
+                id="save-custom-category-btn"
+                class="px-3 py-2 rounded-xl bg-[#7DD3FC] hover:bg-[#38BDF8] text-stone-900 text-xs font-bold cursor-pointer transition shrink-0"
+              >
+                add
+              </button>
+            </div>
+          </div>
+
+          <div>
+            <label for="expense-note" class="block text-xs font-semibold text-slate-600 mb-1">description</label>
+            <input
+              type="text"
+              id="expense-note"
+              maxlength="60"
+              placeholder="e.g. campus cafeteria lunch"
+              class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 border border-slate-200 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand/40 focus:border-brand keep-case"
+            />
+          </div>
+
+          <label class="flex items-center gap-2.5 px-3.5 py-2.5 rounded-2xl bg-[#FAF6E9] border border-[#e6dec2] cursor-pointer select-none">
+            <input
+              type="checkbox"
+              id="expense-recurring"
+              class="w-4 h-4 rounded accent-[#F472B6] cursor-pointer"
+            />
+            <span class="text-xs font-bold text-stone-700">repeat every month</span>
+            <span class="ml-auto text-[10px] font-semibold text-stone-400">recurring</span>
+          </label>
+
+          <div class="flex items-center gap-2.5 pt-1">
+            <button
+              type="submit"
+              id="expense-submit-btn"
+              class="flex-1 py-3 px-4 rounded-2xl bg-[#F472B6] hover:bg-[#EC4899] text-white text-sm font-extrabold shadow-[0_8px_18px_rgba(244,114,182,0.32)] transition cursor-pointer"
+            >
+              Add Expense
+            </button>
+            <button
+              type="button"
+              id="expense-cancel-btn"
+              class="hidden py-3 px-4 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold transition cursor-pointer"
+            >
+              Cancel
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Live Chart.js Doughnut Chart Area -->
+      <div class="lg:col-span-7 rounded-3xl bg-white shadow-sm border border-slate-200/80 p-6 flex flex-col">
+        <div class="flex items-center justify-between mb-4">
+          <div>
+            <h2 class="text-lg font-bold text-slate-900">spending breakdown</h2>
+            <p class="text-xs text-slate-500">updates live whenever you add, edit, or delete an expense</p>
+          </div>
+        </div>
+
+        <!-- Empty Chart State -->
+        <div id="chart-empty" class="flex-1 min-h-[260px] rounded-2xl bg-slate-50 border border-dashed border-slate-200 flex flex-col items-center justify-center p-6 text-center">
+          <img
+            src="resimler/karisila_bos_durum.jpg"
+            alt="Student budget welcome illustration"
+            class="w-32 h-32 rounded-3xl object-cover shadow-md border border-white mb-4"
+          />
+          <p class="text-sm font-bold text-slate-700">Add your first expense to see the chart</p>
+          <p class="text-xs text-slate-500 mt-1 max-w-xs">
+            Once you enter an expense on the left, your live category breakdown will animate right here.
+          </p>
+        </div>
+
+        <!-- Active Chart -->
+        <div id="chart-container" class="hidden flex-1 grid grid-cols-1 sm:grid-cols-12 items-center gap-5 min-h-[260px]">
+          <div class="sm:col-span-7 relative h-[260px] flex items-center justify-center">
+            <canvas id="spending-chart" aria-label="Spending breakdown by category"></canvas>
+            <div class="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
+              <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Total</span>
+              <span id="chart-center-total" class="text-xl font-extrabold text-slate-900 mt-0.5">₺0</span>
+            </div>
+          </div>
+          <ul id="chart-legend" class="sm:col-span-5 space-y-2 text-xs"></ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- Category Goals Section -->
+    <section class="rounded-3xl bg-white shadow-sm border border-slate-200/80 p-6" aria-labelledby="goals-heading">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+        <div>
+          <h2 id="goals-heading" class="text-lg font-bold text-slate-900">category goals</h2>
+          <p class="text-xs text-slate-500">set optional monthly caps for individual categories</p>
+        </div>
+
+        <form id="goal-form" novalidate class="flex flex-wrap items-center gap-2">
+          <select
+            id="goal-category"
+            class="px-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-stone-900 focus:outline-none focus:ring-2 focus:ring-brand/40"
+          ></select>
+          <div class="relative flex items-center">
+            <span class="absolute left-2.5 text-xs font-bold text-slate-400">₺</span>
+            <input
+              type="number"
+              id="goal-amount"
+              min="0"
+              step="50"
+              placeholder="1500"
+              class="w-24 pl-6 pr-2 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-stone-900 focus:outline-none focus:ring-2 focus:ring-brand/40"
+            />
+          </div>
+          <button
+            type="submit"
+            class="px-3.5 py-1.5 rounded-xl bg-[#7DD3FC] hover:bg-[#38BDF8] text-stone-900 text-xs font-extrabold shadow-sm transition cursor-pointer"
+          >
+            set goal
+          </button>
+        </form>
+      </div>
+
+      <div id="goals-empty" class="rounded-2xl bg-[#FAF6E9] border border-dashed border-[#e6dec2] p-5 text-center">
+        <p class="text-xs font-semibold text-stone-500">no category goals yet — pick a category above to set a monthly cap</p>
+      </div>
+      <div id="goals-grid" class="hidden grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5"></div>
+    </section>
+
+    <!-- Bottom Area: Expense List -->
+    <section class="rounded-3xl bg-white shadow-sm border border-slate-200/80 p-6">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+        <div>
+          <h2 class="text-lg font-bold text-slate-900">expense history</h2>
+          <p id="expense-count" class="text-xs text-slate-500">0 expenses recorded</p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <!-- Export Buttons -->
+          <div class="flex items-center gap-1.5">
+            <button
+              type="button"
+              id="export-excel-btn"
+              class="px-3 py-1.5 rounded-full bg-[#E0F2FE] hover:bg-[#BAE6FD] border border-[#7DD3FC] text-sky-900 text-xs font-bold transition cursor-pointer flex items-center gap-1"
+            >
+              <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i>
+              <span>excel</span>
+            </button>
+            <button
+              type="button"
+              id="export-pdf-btn"
+              class="px-3 py-1.5 rounded-full bg-[#FEF3C7] hover:bg-[#FDE68A] border border-[#FCD34D] text-amber-900 text-xs font-bold transition cursor-pointer flex items-center gap-1"
+            >
+              <i data-lucide="file-text" class="w-3.5 h-3.5"></i>
+              <span>pdf</span>
+            </button>
+          </div>
+
+          <!-- Category Filter Buttons -->
+          <div id="category-filters" class="flex flex-wrap items-center gap-1.5" role="group" aria-label="filter expenses by category"></div>
+        </div>
+      </div>
+
+      <!-- Recurring Expenses Strip -->
+      <div id="recurring-section" class="hidden mb-5 rounded-2xl bg-[#FAF6E9] border border-[#e6dec2] p-4">
+        <div class="flex items-center gap-2 mb-3">
+          <i data-lucide="repeat" class="w-4 h-4 text-pink-600"></i>
+          <h3 class="text-xs font-extrabold text-stone-800">recurring monthly expenses</h3>
+        </div>
+        <div id="recurring-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5"></div>
+      </div>
+
+      <!-- Empty State -->
+      <div id="empty-state" class="py-10 px-4 text-center rounded-2xl bg-slate-50 border border-dashed border-slate-200">
+        <p id="empty-state-title" class="text-sm font-bold text-slate-700">No expenses yet</p>
+        <p id="empty-state-sub" class="text-xs text-slate-500 mt-1">Log your first expense above to start tracking your student budget.</p>
+      </div>
+
+      <!-- List -->
+      <div id="expense-list" class="hidden divide-y divide-slate-100"></div>
+    </section>
+
+    <!-- Calendar & Monthly Analysis Section -->
+    <section class="rounded-3xl bg-white shadow-sm border border-slate-200/80 p-6" aria-labelledby="calendar-heading">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+        <div>
+          <h2 id="calendar-heading" class="text-lg font-bold text-slate-900">Calendar &amp; Analysis</h2>
+          <p class="text-xs text-slate-500">Click any day to inspect daily expenses and compare month-over-month trends</p>
+        </div>
+
+        <div class="flex items-center gap-2 self-start sm:self-auto">
+          <button
+            type="button"
+            id="cal-prev-btn"
+            class="px-3 py-1.5 rounded-xl bg-[#FAF6E9] hover:bg-[#FEF3C7] border border-[#e6dec2] text-xs font-bold text-stone-700 transition cursor-pointer flex items-center gap-1"
+          >
+            <i data-lucide="chevron-left" class="w-3.5 h-3.5"></i>
+            <span>Prev</span>
+          </button>
+          <span id="cal-month-label" class="min-w-[130px] text-center text-sm font-extrabold text-stone-900"></span>
+          <button
+            type="button"
+            id="cal-next-btn"
+            class="px-3 py-1.5 rounded-xl bg-[#FAF6E9] hover:bg-[#FEF3C7] border border-[#e6dec2] text-xs font-bold text-stone-700 transition cursor-pointer flex items-center gap-1"
+          >
+            <span>Next</span>
+            <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
+          </button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <!-- Monthly Calendar Grid -->
+        <div class="lg:col-span-7">
+          <div class="grid grid-cols-7 gap-1.5 text-center text-[11px] font-bold uppercase tracking-wider text-stone-400 mb-2">
+            <span>Mon</span>
+            <span>Tue</span>
+            <span>Wed</span>
+            <span>Thu</span>
+            <span>Fri</span>
+            <span>Sat</span>
+            <span>Sun</span>
+          </div>
+          <div id="calendar-grid" class="grid grid-cols-7 gap-1.5"></div>
+        </div>
+
+        <!-- Selected Day Details -->
+        <div class="lg:col-span-5 rounded-2xl bg-[#FAF6E9] border border-[#e6dec2] p-4 flex flex-col">
+          <div class="flex items-center justify-between gap-2 pb-3 border-b border-[#e6dec2]">
+            <div>
+              <p class="text-[11px] font-bold uppercase tracking-wider text-stone-400">Selected Day</p>
+              <h3 id="selected-day-title" class="text-sm font-extrabold text-stone-900 mt-0.5">Select a date</h3>
+            </div>
+            <span id="selected-day-total" class="px-2.5 py-1 rounded-full bg-white border border-[#e6dec2] text-xs font-extrabold text-stone-900">₺0</span>
+          </div>
+          <div id="selected-day-list" class="mt-3 space-y-2 flex-1 max-h-[260px] overflow-y-auto">
+            <p class="text-xs text-stone-500">Click a day on the calendar to view its expenses.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Comparative Analysis & Smart Saving Tips -->
+      <div class="mt-6 pt-5 border-t border-slate-100">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+          <div>
+            <h3 class="text-base font-bold text-stone-900">Monthly Analysis &amp; Tips</h3>
+            <p id="analysis-subtitle" class="text-xs text-stone-500">Comparing this month with the previous month</p>
+          </div>
+          <button
+            type="button"
+            id="load-demo-prev-btn"
+            class="self-start sm:self-auto px-3 py-1.5 rounded-xl bg-[#E0F2FE] hover:bg-[#BAE6FD] border border-[#7DD3FC] text-sky-900 text-xs font-bold transition cursor-pointer"
+          >
+            Load Demo Data for Last Month
+          </button>
+        </div>
+
+        <div id="analysis-comparisons" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 mb-4"></div>
+        <div id="analysis-tips" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+      </div>
+    </section>
+
+    <!-- What If I Skip... Savings Simulator -->
+    <section class="rounded-3xl bg-white shadow-sm border border-slate-200/80 p-6" aria-labelledby="simulator-heading">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-2xl bg-[#FEF3C7] border border-[#FCD34D]/70 text-amber-800 flex items-center justify-center shrink-0">
+            <i data-lucide="coffee" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h2 id="simulator-heading" class="text-lg font-bold text-slate-900">what if i skip...</h2>
+            <p class="text-xs text-slate-500">see how small daily skips add up over time</p>
+          </div>
+        </div>
+
+        <!-- Quick Pick Chips -->
+        <div class="flex flex-wrap items-center gap-1.5" role="group" aria-label="quick expense presets">
+          <button type="button" class="sim-preset px-3 py-1 rounded-full bg-[#FAF6E9] hover:bg-[#FEF3C7] border border-[#e6dec2] text-[11px] font-bold text-stone-700 cursor-pointer transition" data-amount="200">coffee</button>
+          <button type="button" class="sim-preset px-3 py-1 rounded-full bg-[#FAF6E9] hover:bg-[#FEF3C7] border border-[#e6dec2] text-[11px] font-bold text-stone-700 cursor-pointer transition" data-amount="400">takeout</button>
+          <button type="button" class="sim-preset px-3 py-1 rounded-full bg-[#FAF6E9] hover:bg-[#FEF3C7] border border-[#e6dec2] text-[11px] font-bold text-stone-700 cursor-pointer transition" data-amount="500">taxi</button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+        <!-- Controls -->
+        <div class="lg:col-span-6 space-y-5">
+          <div>
+            <div class="flex items-center justify-between text-xs font-bold text-stone-700 mb-2">
+              <label for="sim-amount-slider">amount per skip</label>
+              <span id="sim-amount-label" class="px-2.5 py-0.5 rounded-full bg-[#FCE7F3] text-pink-800">₺100</span>
+            </div>
+            <input
+              type="range"
+              id="sim-amount-slider"
+              min="25"
+              max="500"
+              step="25"
+              value="100"
+              class="w-full h-2.5 rounded-full bg-[#FAF6E9] accent-[#F472B6] cursor-pointer"
+            />
+            <div class="flex justify-between text-[10px] font-bold text-stone-400 mt-1">
+              <span>₺25</span>
+              <span>₺250</span>
+              <span>₺500</span>
+            </div>
+          </div>
+
+          <div>
+            <p class="text-xs font-bold text-stone-700 mb-2">how often</p>
+            <div class="grid grid-cols-3 gap-2" role="group" aria-label="skip frequency">
+              <button type="button" class="sim-freq px-3 py-2 rounded-2xl text-xs font-bold border transition cursor-pointer bg-[#F472B6] text-white border-[#EC4899] shadow-sm" data-freq="daily">every day</button>
+              <button type="button" class="sim-freq px-3 py-2 rounded-2xl text-xs font-bold border transition cursor-pointer bg-[#FAF6E9] text-stone-700 border-[#e6dec2] hover:bg-[#FEF3C7]" data-freq="thrice">3x a week</button>
+              <button type="button" class="sim-freq px-3 py-2 rounded-2xl text-xs font-bold border transition cursor-pointer bg-[#FAF6E9] text-stone-700 border-[#e6dec2] hover:bg-[#FEF3C7]" data-freq="weekend">every weekend</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Results -->
+        <div class="lg:col-span-6 space-y-3">
+          <div class="grid grid-cols-3 gap-2.5">
+            <div class="rounded-2xl bg-[#E0F2FE] border border-[#7DD3FC]/70 p-3.5 text-center">
+              <p class="text-[10px] font-bold text-sky-800">1 month</p>
+              <p id="sim-1m" class="text-sm sm:text-base font-extrabold text-stone-900 mt-1">₺3,000</p>
+            </div>
+            <div class="rounded-2xl bg-[#FEF3C7] border border-[#FCD34D]/70 p-3.5 text-center">
+              <p class="text-[10px] font-bold text-amber-800">6 months</p>
+              <p id="sim-6m" class="text-sm sm:text-base font-extrabold text-stone-900 mt-1">₺18,000</p>
+            </div>
+            <div class="rounded-2xl bg-[#FCE7F3] border border-[#F9A8D4]/70 p-3.5 text-center">
+              <p class="text-[10px] font-bold text-pink-800">1 year</p>
+              <p id="sim-1y" class="text-sm sm:text-base font-extrabold text-stone-900 mt-1">₺36,000</p>
+            </div>
+          </div>
+
+          <div class="rounded-2xl bg-[#FAF6E9] border border-[#e6dec2] p-3.5">
+            <div class="flex items-center justify-between gap-2 text-xs font-bold text-stone-700 mb-2">
+              <span class="inline-flex items-center gap-1.5">
+                <i data-lucide="target" class="w-3.5 h-3.5 text-pink-600"></i>
+                <span id="sim-equivalent">a new gadget</span>
+              </span>
+              <span class="inline-flex items-center gap-1 text-[11px] text-emerald-700">
+                <i data-lucide="trending-up" class="w-3.5 h-3.5"></i>
+                <span id="sim-progress-pct">100%</span>
+              </span>
+            </div>
+            <div class="w-full h-2.5 rounded-full bg-white border border-[#e6dec2] overflow-hidden">
+              <div id="sim-progress-bar" class="h-full rounded-full bg-emerald-500 transition-all duration-300" style="width: 100%"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Badges Preview Section (Dashboard) -->
+    <section class="rounded-3xl bg-white shadow-sm border border-slate-200/80 p-6" aria-labelledby="badges-heading">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+        <div>
+          <h2 id="badges-heading" class="text-lg font-bold text-slate-900">badges &amp; achievements</h2>
+          <p class="text-xs text-slate-500">recent milestones — open the full page to explore all 12 badges</p>
+        </div>
+        <div class="flex items-center gap-2 self-start sm:self-auto">
+          <span id="badge-progress-pill" class="px-3 py-1.5 rounded-full bg-[#FEF3C7] text-amber-800 text-xs font-bold">
+            0 / 12 unlocked
+          </span>
+          <button
+            type="button"
+            id="view-all-badges-btn"
+            class="px-3.5 py-1.5 rounded-full bg-[#F472B6] hover:bg-[#EC4899] text-white text-xs font-bold shadow-sm transition cursor-pointer flex items-center gap-1.5"
+          >
+            <span>view all badges</span>
+            <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+          </button>
+        </div>
+      </div>
+
+      <div id="badges-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"></div>
+    </section>
+  </main>
+
+  <!-- Separate Full Badges Page View -->
+  <section id="badges-page-view" class="hidden max-w-6xl mx-auto px-4 sm:px-6 pb-14 pt-2 space-y-6" aria-labelledby="badges-page-title">
+    <div class="rounded-3xl bg-white shadow-sm border border-slate-200/80 p-6">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-5">
+        <div>
+          <h2 id="badges-page-title" class="text-2xl font-extrabold text-stone-900">badges &amp; achievements</h2>
+          <p class="text-xs text-stone-500 mt-1">track every milestone as you build smarter student habits</p>
+        </div>
+        <button
+          type="button"
+          id="back-to-dashboard-btn"
+          class="self-start sm:self-auto px-4 py-2 rounded-2xl bg-[#FAF6E9] hover:bg-[#FEF3C7] border border-[#e6dec2] text-stone-800 text-xs font-extrabold transition cursor-pointer flex items-center gap-1.5"
+        >
+          <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
+          <span>back to dashboard</span>
+        </button>
+      </div>
+
+      <!-- Total Progress Summary -->
+      <div class="rounded-2xl bg-[#FAF6E9] border border-[#e6dec2] p-4 mb-5">
+        <div class="flex items-center justify-between text-xs font-bold text-stone-700 mb-2">
+          <span id="badges-page-summary">0 / 12 badges unlocked</span>
+          <span id="badges-page-percent">0%</span>
+        </div>
+        <div class="w-full h-3 rounded-full bg-white overflow-hidden border border-[#e6dec2]">
+          <div id="badges-page-bar" class="h-full rounded-full bg-emerald-500 transition-all duration-500" style="width: 0%"></div>
+        </div>
+      </div>
+
+      <!-- Badge Filters -->
+      <div id="badge-filters" class="flex flex-wrap items-center gap-2 mb-5" role="group" aria-label="filter badges"></div>
+
+      <!-- Full Badges Grid -->
+      <div id="badges-full-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+    </div>
+
+    <!-- Privacy-First Friends Badge Leaderboard (no money/spending info) -->
+    <div class="rounded-3xl bg-white shadow-sm border border-slate-200/80 p-6" aria-labelledby="leaderboard-heading">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-2xl bg-[#FEF3C7] border border-[#FCD34D]/70 text-amber-800 flex items-center justify-center shrink-0">
+            <i data-lucide="trophy" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h3 id="leaderboard-heading" class="text-lg font-extrabold text-stone-900">friends badge leaderboard</h3>
+            <p class="text-xs text-stone-500">badges only — your spending and budget numbers stay private</p>
+          </div>
+        </div>
+
+        <form id="friend-form" class="flex flex-wrap items-center gap-2">
+          <input
+            type="text"
+            id="friend-name-input"
+            maxlength="20"
+            required
+            placeholder="friend name"
+            class="w-32 px-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-stone-900 focus:outline-none focus:ring-2 focus:ring-brand/40"
+          />
+          <input
+            type="number"
+            id="friend-badges-input"
+            min="0"
+            max="12"
+            required
+            placeholder="badges (0-12)"
+            class="w-28 px-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-stone-900 focus:outline-none focus:ring-2 focus:ring-brand/40"
+          />
+          <button
+            type="submit"
+            class="px-3.5 py-1.5 rounded-xl bg-[#F472B6] hover:bg-[#EC4899] text-white text-xs font-extrabold shadow-sm transition cursor-pointer"
+          >
+            add friend
+          </button>
+        </form>
+      </div>
+
+      <div id="leaderboard-list" class="space-y-2.5"></div>
+    </div>
+  </section>
+
+  <!-- Badge Celebration Toast -->
+  <div id="toast-region" class="fixed bottom-5 right-5 z-50 flex flex-col items-end gap-2.5 pointer-events-none" aria-live="polite"></div>
+
+  <!-- Minimal Back to Top Button -->
+  <button
+    type="button"
+    id="back-to-top-btn"
+    aria-label="back to top"
+    class="fixed bottom-6 right-6 z-50 w-11 h-11 rounded-full bg-white hover:bg-[#FEF3C7] text-stone-800 border border-[#e6dec2] shadow-[0_10px_24px_rgba(120,86,20,0.16)] flex items-center justify-center cursor-pointer transition-all duration-300 opacity-0 scale-90 pointer-events-none hover:-translate-y-0.5"
+  >
+    <i data-lucide="arrow-up" class="w-5 h-5"></i>
+  </button>
+
+  <!-- Firebase Auth Modal (Sign In / Create Account) -->
+  <div id="auth-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-stone-900/45 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="auth-modal-title">
+    <div class="w-full max-w-sm rounded-3xl bg-[#fffdf7] border border-[#e6dec2] shadow-2xl p-6">
+      <div class="flex items-start justify-between gap-3 mb-4">
+        <div>
+          <p class="text-[11px] font-bold tracking-wider text-sky-700">cloud sync</p>
+          <h3 id="auth-modal-title" class="text-xl font-extrabold text-stone-900">sign in</h3>
+        </div>
+        <button
+          type="button"
+          id="auth-modal-close"
+          class="w-8 h-8 rounded-full bg-stone-100 hover:bg-stone-200 text-stone-600 flex items-center justify-center cursor-pointer transition"
+          aria-label="close auth modal"
+        >
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <!-- Signed-out Form -->
+      <div id="auth-form-view">
+        <div class="grid grid-cols-2 gap-1.5 p-1 rounded-2xl bg-[#FAF6E9] border border-[#e6dec2] mb-4">
+          <button type="button" id="auth-tab-signin" class="py-1.5 rounded-xl bg-white text-stone-900 text-xs font-extrabold shadow-sm cursor-pointer">sign in</button>
+          <button type="button" id="auth-tab-signup" class="py-1.5 rounded-xl text-stone-500 text-xs font-bold cursor-pointer">create account</button>
+        </div>
+
+        <form id="auth-form" class="space-y-3">
+          <div>
+            <label for="auth-email" class="block text-xs font-semibold text-stone-600 mb-1">email</label>
+            <input
+              type="email"
+              id="auth-email"
+              required
+              placeholder="student@university.edu"
+              class="w-full px-3.5 py-2.5 rounded-2xl bg-white border border-[#e6dec2] text-sm text-stone-900 focus:outline-none focus:ring-2 focus:ring-brand/40 keep-case"
+            />
+          </div>
+          <div>
+            <label for="auth-password" class="block text-xs font-semibold text-stone-600 mb-1">password</label>
+            <input
+              type="password"
+              id="auth-password"
+              required
+              minlength="6"
+              placeholder="at least 6 characters"
+              class="w-full px-3.5 py-2.5 rounded-2xl bg-white border border-[#e6dec2] text-sm text-stone-900 focus:outline-none focus:ring-2 focus:ring-brand/40 keep-case"
+            />
+          </div>
+
+          <p id="auth-error" class="hidden text-xs font-semibold text-rose-600 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2"></p>
+
+          <button
+            type="submit"
+            id="auth-submit-btn"
+            class="w-full py-2.5 rounded-2xl bg-[#F472B6] hover:bg-[#EC4899] text-white text-sm font-extrabold shadow-sm transition cursor-pointer"
+          >
+            sign in
+          </button>
+        </form>
+
+        <p id="auth-setup-note" class="hidden mt-3 text-[11px] text-amber-800 bg-[#FEF3C7] border border-[#FCD34D]/70 rounded-xl px-3 py-2 leading-relaxed">
+          local mode is active. paste your firebase keys into firebase-config.js to enable cloud login and firestore sync.
+        </p>
+
+        <!-- Demo Account Box -->
+        <div class="mt-3 rounded-2xl bg-[#FAF6E9] border border-[#e6dec2] p-3">
+          <p class="text-[10px] font-bold text-stone-500">demo account</p>
+          <p class="text-[11px] font-semibold text-stone-800 mt-0.5 keep-case">email: student@budgy.app</p>
+          <p class="text-[11px] font-semibold text-stone-800 keep-case">password: demo1234</p>
+          <button
+            type="button"
+            id="auth-demo-btn"
+            class="mt-2.5 w-full py-2 rounded-xl bg-[#7DD3FC] hover:bg-[#38BDF8] text-stone-900 text-xs font-extrabold transition cursor-pointer"
+          >
+            use demo account
+          </button>
+        </div>
+      </div>
+
+      <!-- Signed-in Account View -->
+      <div id="auth-account-view" class="hidden space-y-4">
+        <div class="rounded-2xl bg-[#E0F2FE]/70 border border-[#7DD3FC]/70 p-4">
+          <p class="text-[11px] font-bold text-sky-800">signed in as</p>
+          <p id="auth-user-email" class="text-sm font-extrabold text-stone-900 mt-0.5 truncate keep-case"></p>
+          <p class="text-[11px] text-sky-900/75 mt-1">your budget, expenses, categories, goals, and badges sync to firestore automatically.</p>
+        </div>
+        <button
+          type="button"
+          id="auth-signout-btn"
+          class="w-full py-2.5 rounded-2xl bg-stone-100 hover:bg-rose-50 text-stone-700 hover:text-rose-600 text-xs font-extrabold transition cursor-pointer"
+        >
+          sign out
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Reset Data Confirmation Modal -->
+  <div id="reset-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-stone-900/45 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="reset-modal-title">
+    <div class="w-full max-w-sm rounded-3xl bg-[#fffdf7] border border-[#e6dec2] shadow-2xl p-6">
+      <div class="flex items-start gap-3 mb-4">
+        <div class="w-10 h-10 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center shrink-0">
+          <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <h3 id="reset-modal-title" class="text-lg font-extrabold text-stone-900">Reset All Data?</h3>
+          <p class="text-xs text-stone-600 mt-1 leading-relaxed">
+            All expenses, your monthly budget limit, and unlocked badges will be permanently deleted. Are you sure?
+          </p>
+        </div>
+      </div>
+      <div class="flex items-center justify-end gap-2.5 mt-5">
+        <button
+          type="button"
+          id="reset-cancel-btn"
+          class="px-4 py-2 rounded-2xl bg-stone-100 hover:bg-stone-200 text-stone-700 text-xs font-bold transition cursor-pointer"
+        >
+          Cancel
+        </button>
+        <button
+          type="button"
+          id="reset-confirm-btn"
+          class="px-4 py-2 rounded-2xl bg-rose-500 hover:bg-rose-600 text-white text-xs font-extrabold shadow-sm transition cursor-pointer"
+        >
+          Yes, Reset All
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Monthly Wrapped Modal (4-Slide Interactive Summary) -->
+  <div id="summary-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-stone-900/45 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="wrapped-modal-title">
+    <div class="w-full max-w-md rounded-3xl bg-[#fffdf7] border border-[#e6dec2] shadow-2xl p-6 overflow-hidden">
+      <!-- Top Progress Segments -->
+      <div class="flex items-center justify-between gap-3 mb-4">
+        <div id="wrapped-progress" class="flex-1 grid grid-cols-4 gap-1.5" aria-hidden="true">
+          <span class="h-1.5 rounded-full bg-[#F472B6] transition-colors"></span>
+          <span class="h-1.5 rounded-full bg-stone-200 transition-colors"></span>
+          <span class="h-1.5 rounded-full bg-stone-200 transition-colors"></span>
+          <span class="h-1.5 rounded-full bg-stone-200 transition-colors"></span>
+        </div>
+        <button
+          type="button"
+          id="summary-modal-close"
+          class="w-8 h-8 rounded-full bg-stone-100 hover:bg-stone-200 text-stone-600 flex items-center justify-center cursor-pointer transition shrink-0"
+          aria-label="close monthly wrapped"
+        >
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <p id="wrapped-step-label" class="text-[11px] font-bold tracking-wider text-pink-600 mb-1">1 / 4 · monthly wrapped</p>
+      <h3 id="wrapped-modal-title" class="text-2xl font-extrabold text-stone-900 mb-4">the big picture</h3>
+
+      <!-- Slide Container -->
+      <div id="wrapped-slide-body" class="min-h-[210px] rounded-2xl p-5 border transition-all duration-300 bg-[#FEF3C7]/70 border-[#FCD34D]/70 mb-5"></div>
+
+      <!-- Slide Navigation -->
+      <div class="flex items-center justify-between gap-3">
+        <button
+          type="button"
+          id="wrapped-prev-btn"
+          class="px-3.5 py-2.5 rounded-2xl bg-[#FAF6E9] hover:bg-[#FEF3C7] border border-[#e6dec2] text-stone-700 text-xs font-bold transition cursor-pointer flex items-center gap-1 disabled:opacity-40 disabled:cursor-default"
+        >
+          <i data-lucide="chevron-left" class="w-4 h-4"></i>
+          <span>prev</span>
+        </button>
+
+        <button
+          type="button"
+          id="wrapped-next-btn"
+          class="px-4 py-2.5 rounded-2xl bg-[#F472B6] hover:bg-[#EC4899] text-white text-xs font-extrabold shadow-sm transition cursor-pointer flex items-center gap-1"
+        >
+          <span id="wrapped-next-label">next</span>
+          <i data-lucide="chevron-right" class="w-4 h-4"></i>
+        </button>
+      </div>
+    </div>
+  </div>
+</body>
+</html>
